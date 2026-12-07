@@ -1,5 +1,6 @@
 import { adminApi, imagenJugador } from './admin-api';
 
+let esAdministrador = false;
 const toast = document.querySelector<HTMLElement>('#admin-toast');
 function notify(message: string) {
   if (!toast) return;
@@ -139,9 +140,14 @@ async function clubesPage() {
           try { await adminApi.eliminarClub(club.id_club); notify('Club eliminado.'); await reload(); }
           catch (error) { notify((error as Error).message); }
         });
-        actions.append(view, players, edit, del); row.append(actions); tbody.append(row);
+        actions.append(view, players);
+        if (esAdministrador) {
+          actions.append(edit, del);
+          row.append(actions);
+        }
+        tbody.append(row);
       });
-      if (!clubs.length) { const row = el('tr'); const empty = el('td', 'empty-row', 'No hay clubes registrados.'); empty.colSpan = 7; row.append(empty); tbody.append(row); }
+      if (!clubs.length) { const row = el('tr'); const empty = el('td', 'empty-row', 'No hay clubes registrados.'); empty.colSpan = esAdministrador ? 7 : 6; row.append(empty); tbody.append(row); }
     } catch (error) { errorPage(error); }
   };
   await reload();
@@ -179,9 +185,14 @@ async function jugadoresPage() {
           try { await adminApi.eliminarJugador(player.id_jugador); notify('Jugador eliminado.'); await reload(); }
           catch (error) { notify((error as Error).message); }
         });
-        actions.append(view, edit, del); row.append(actions); tbody.append(row);
+        actions.append(view);
+        if (esAdministrador) {
+          actions.append(edit, del);
+          row.append(actions);
+        }
+        tbody.append(row);
       });
-      if (!page.items.length) { const row = el('tr'); const empty = el('td', 'empty-row', 'No se encontraron jugadores.'); empty.colSpan = 7; row.append(empty); tbody.append(row); }
+      if (!page.items.length) { const row = el('tr'); const empty = el('td', 'empty-row', 'No se encontraron jugadores.'); empty.colSpan = esAdministrador ? 7 : 6; row.append(empty); tbody.append(row); }
       if (pagination) {
         pagination.replaceChildren(el('span', '', `Mostrando ${total ? offset + 1 : 0}–${Math.min(offset + page.items.length, total)} de ${total}`));
         const prev = el('button', 'secondary-button', 'Anterior'); prev.type = 'button'; prev.disabled = offset <= 0; prev.addEventListener('click', () => { offset = Math.max(0, offset - page.limite); void reload(); });
@@ -298,10 +309,46 @@ async function statsPage() {
   } catch (error) { errorPage(error); }
 }
 
-const page = document.querySelector<HTMLElement>('[data-admin-page]')?.dataset.adminPage;
-if (page === 'dashboard') void dashboard();
-if (page === 'clubes') void clubesPage();
-if (page === 'jugadores') void jugadoresPage();
-if (page === 'estadisticas') void statsPage();
-if (page === 'club-form') void clubFormPage();
-if (page === 'player-form') void playerFormPage();
+async function iniciarPagina() {
+  const page = document.querySelector<HTMLElement>('[data-admin-page]')?.dataset.adminPage;
+  let sesion: { autenticado: boolean; usuario: string | null } = { autenticado: false, usuario: null };
+  try { sesion = await adminApi.sesion(); } catch { /* La carga de datos mostrará el error de conexión. */ }
+  esAdministrador = sesion.autenticado;
+  document.querySelectorAll<HTMLElement>('[data-admin-only]').forEach(element => { element.hidden = !esAdministrador; });
+  const login = document.querySelector<HTMLElement>('#login-link');
+  const logout = document.querySelector<HTMLButtonElement>('#logout-button');
+  if (login) login.hidden = esAdministrador;
+  if (logout) {
+    logout.hidden = !esAdministrador;
+    logout.addEventListener('click', async () => {
+      try { await adminApi.cerrarSesion(); } finally { window.location.assign('/'); }
+    });
+  }
+  if (page === 'login') {
+    if (esAdministrador) { window.location.assign('/'); return; }
+    const form = document.querySelector<HTMLFormElement>('#login-form');
+    const status = document.querySelector<HTMLElement>('#login-status');
+    form?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      if (status) status.textContent = 'Validando credenciales…';
+      try {
+        await adminApi.iniciarSesion(String(data.get('usuario') || ''), String(data.get('password') || ''));
+        window.location.assign('/');
+      } catch (error) { if (status) status.textContent = (error as Error).message; }
+    });
+    return;
+  }
+  if ((page === 'club-form' || page === 'player-form') && !esAdministrador) {
+    window.location.assign('/login');
+    return;
+  }
+  if (page === 'dashboard') void dashboard();
+  if (page === 'clubes') void clubesPage();
+  if (page === 'jugadores') void jugadoresPage();
+  if (page === 'estadisticas') void statsPage();
+  if (page === 'club-form') void clubFormPage();
+  if (page === 'player-form') void playerFormPage();
+}
+
+void iniciarPagina();

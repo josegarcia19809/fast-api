@@ -15,7 +15,7 @@ const { title = 'Panel de administración', active = 'dashboard', page = active 
     <div class="admin-side-note">Datos conectados a FastAPI y MySQL</div>
   </aside>
   <main class="admin-main">
-    <header class="admin-topbar"><div><span class="admin-kicker">GESTIÓN DE FÚTBOL</span><h1>{title}</h1></div><span class="backend-badge"><i></i> API FastAPI</span></header>
+    <header class="admin-topbar"><div><span class="admin-kicker">GESTIÓN DE FÚTBOL</span><h1>{title}</h1></div><div class="topbar-actions"><span class="backend-badge"><i></i> API FastAPI</span><a id="login-link" class="secondary-button" href="/login">Iniciar sesión</a><button id="logout-button" class="secondary-button" type="button" hidden>Cerrar sesión</button></div></header>
     <div class="admin-content" data-admin-page={page}><slot /></div>
   </main>
 </div>
@@ -28,4 +28,9 @@ const { title = 'Panel de administración', active = 'dashboard', page = active 
   .admin-toolbar a,
   .form-actions a,
   .table-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+  .topbar-actions { display: flex; align-items: center; gap: 9px; }
+  .login-panel { max-width: 530px; margin: 30px auto; }
+  .login-panel p { color: #758197; font-size: 12px; line-height: 1.6; }
+  .login-panel .admin-form { grid-template-columns: 1fr; }
+  .login-panel .form-actions { justify-content: flex-start; }
 </style>

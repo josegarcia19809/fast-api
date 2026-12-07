@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from mysql.connector import Error as MySQLError
 from pydantic import BaseModel, Field, validator
 
 from database import consultar_todos, consultar_uno, ejecutar_modificacion
 from routers import chat_tools as consultas
+from routers.autenticacion import requerir_administrador
 
 router = APIRouter(prefix="/clubes", tags=["clubes"])
 
@@ -49,7 +50,7 @@ def listar_clubes_administracion():
 
 
 @router.post("/", status_code=201)
-def crear_club(club: ClubEntrada):
+def crear_club(club: ClubEntrada, _: int = Depends(requerir_administrador)):
     try:
         resultado = ejecutar_modificacion(
             "INSERT INTO clubes (nombre, pais, liga, estadio, anio_fundacion) VALUES (%s, %s, %s, %s, %s)",
@@ -132,7 +133,7 @@ def obtener_club(id_club: int):
 
 
 @router.put("/{id_club}")
-def actualizar_club(id_club: int, club: ClubEntrada):
+def actualizar_club(id_club: int, club: ClubEntrada, _: int = Depends(requerir_administrador)):
     try:
         existente = consultar_uno("SELECT id_club FROM clubes WHERE id_club = %s", (id_club,))
         if existente is None:
@@ -151,7 +152,7 @@ def actualizar_club(id_club: int, club: ClubEntrada):
 
 
 @router.delete("/{id_club}", status_code=204)
-def eliminar_club(id_club: int):
+def eliminar_club(id_club: int, _: int = Depends(requerir_administrador)):
     try:
         resultado = ejecutar_modificacion("DELETE FROM clubes WHERE id_club = %s", (id_club,))
         if resultado["filas"] == 0:

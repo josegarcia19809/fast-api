@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from mysql.connector import Error as MySQLError
 from pydantic import BaseModel, Field, validator
 
 from database import consultar_todos, consultar_uno, ejecutar_modificacion
 from routers import chat_tools as consultas
+from routers.autenticacion import requerir_administrador
 
 router = APIRouter(prefix="/jugadores", tags=["jugadores"])
 
@@ -137,7 +138,7 @@ def listar_jugadores_administracion(
 
 
 @router.post("/", status_code=201)
-def crear_jugador(jugador: JugadorEntrada):
+def crear_jugador(jugador: JugadorEntrada, _: int = Depends(requerir_administrador)):
     try:
         valores = _valores_jugador(jugador)
         club = consultar_uno("SELECT id_club FROM clubes WHERE id_club = %s", (valores["id_club"],))
@@ -156,7 +157,7 @@ def crear_jugador(jugador: JugadorEntrada):
 
 
 @router.put("/{id_jugador}")
-def actualizar_jugador(id_jugador: int, jugador: JugadorEntrada):
+def actualizar_jugador(id_jugador: int, jugador: JugadorEntrada, _: int = Depends(requerir_administrador)):
     try:
         valores = _valores_jugador(jugador)
         if consultar_uno("SELECT id_jugador FROM jugadores WHERE id_jugador = %s", (id_jugador,)) is None:
@@ -179,7 +180,7 @@ def actualizar_jugador(id_jugador: int, jugador: JugadorEntrada):
 
 
 @router.delete("/{id_jugador}", status_code=204)
-def eliminar_jugador(id_jugador: int):
+def eliminar_jugador(id_jugador: int, _: int = Depends(requerir_administrador)):
     try:
         resultado = ejecutar_modificacion("DELETE FROM jugadores WHERE id_jugador = %s", (id_jugador,))
         if resultado["filas"] == 0:

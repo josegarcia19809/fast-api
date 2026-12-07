@@ -1,4 +1,5 @@
 fastapi
+itsdangerous
 uvicorn[standard]
 python-dotenv
 google-genai

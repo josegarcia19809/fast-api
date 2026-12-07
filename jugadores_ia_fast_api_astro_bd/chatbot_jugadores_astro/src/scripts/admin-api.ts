@@ -33,6 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     response = await fetch(`${API_URL}${path}`, {
       ...init,
+      credentials: 'include',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...init.headers },
     });
   } catch {
@@ -52,6 +53,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const adminApi = {
+  sesion: () => request<{ autenticado: boolean; usuario: string | null }>('/auth/sesion'),
+  iniciarSesion: (usuario: string, password: string) => request<{ autenticado: boolean; usuario: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ usuario, password }) }),
+  cerrarSesion: () => request<{ autenticado: boolean }>('/auth/logout', { method: 'POST' }),
   clubes: () => request<Club[]>('/clubes/administracion'),
   obtenerClub: (id: number) => request<Club>(`/clubes/${id}`),
   club: (id: number) => request<Club>(`/clubes/${id}`),
